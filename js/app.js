@@ -17,6 +17,8 @@
       internalFilter: 'all',
       search: '',
       valueFilter: { purpose: '', pic: '', organization: '' },
+      orgPurposeFilter: '',
+      orgSort: 'total',
       relateFilter: '',
       editingRow: null,
       restoreBackups: [],
@@ -81,6 +83,11 @@
         valueFilterToggle: document.getElementById('valueFilterToggle'),
         valueFilterPanel: document.getElementById('valueFilterPanel'),
         valueSum: document.getElementById('valueSum'),
+        orgPurposeFilter: document.getElementById('orgPurposeFilter'),
+        orgSort: document.getElementById('orgSort'),
+        orgBreakdown: document.getElementById('orgBreakdown'),
+        orgToggle: document.getElementById('orgToggle'),
+        orgBody: document.getElementById('orgBody'),
         relateFilter: document.getElementById('relateFilter'),
         relateList: document.getElementById('relateList'),
         relateEmpty: document.getElementById('relateEmpty'),
@@ -261,12 +268,14 @@
         { key: 'conn', label: 'Google Sheets Connection', toggle: this.els.connToggle, body: this.els.connBody },
         { key: 'db', label: 'Database', toggle: this.els.dbToggle, body: this.els.dbBody },
         { key: 'pwd', label: 'Change Password', toggle: this.els.pwdToggle, body: this.els.pwdBody },
-        { key: 'relate', label: 'Task Links', toggle: this.els.relateToggle, body: this.els.relateBody }
+        { key: 'relate', label: 'Task Links', toggle: this.els.relateToggle, body: this.els.relateBody },
+        { key: 'org', label: 'Organization Breakdown', toggle: this.els.orgToggle, body: this.els.orgBody, defaultOpen: true }
       ];
       panels.forEach(function (p) {
         if (!p.toggle || !p.body) return;
-        var open = false;
-        try { open = localStorage.getItem('ps_panel_' + p.key) === '1'; } catch (e) {}
+        var stored = null;
+        try { stored = localStorage.getItem('ps_panel_' + p.key); } catch (e) {}
+        var open = stored === null ? !!p.defaultOpen : stored === '1';
         self.setPanelOpen(p, open);
         p.toggle.addEventListener('click', function () {
           var next = p.toggle.getAttribute('aria-checked') !== 'true';
@@ -307,6 +316,22 @@
 
       this.els.valueFilterToggle.addEventListener('click', function () {
         self.els.valueFilterPanel.classList.toggle('hidden');
+      });
+
+      this.els.orgPurposeFilter.addEventListener('change', function () {
+        self.state.orgPurposeFilter = self.els.orgPurposeFilter.value;
+        self.renderOrgBreakdown();
+      });
+
+      this.els.orgSort.addEventListener('change', function () {
+        self.state.orgSort = self.els.orgSort.value;
+        self.renderOrgBreakdown();
+      });
+
+      this.els.orgBreakdown.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('.ob-task[data-task-id]') : null;
+        if (!btn || !self.els.orgBreakdown.contains(btn)) return;
+        self.gotoTask(btn.getAttribute('data-task-id'));
       });
 
       this.els.relateFilter.addEventListener('change', function () {
@@ -806,6 +831,7 @@
       });
 
       this.renderValueFilter();
+      this.renderOrgBreakdown();
     },
 
     renderValueFilter: function () {
@@ -851,6 +877,142 @@
         if (!isNaN(v) && t.Value !== '' && t.Value !== null && t.Value !== undefined) sum += v;
       });
       this.els.valueSum.textContent = sum.toLocaleString('en-US');
+    },
+
+    orgPurposeOptions: function () {
+      var fromOptions = this.state.options.purpose.map(function (p) { return String(p || '').trim(); }).filter(Boolean);
+      var fromTasks = this.state.tasks.map(function (t) { return String(t.Purpose || '').trim(); }).filter(Boolean);
+      return unique(fromOptions.concat(fromTasks));
+    },
+
+    /* Group the tasks that match the purpose filter by Organization, then sort
+     * the groups and each group's tasks for display. */
+    organizationBreakdown: function () {
+      var purpose = String(this.state.orgPurposeFilter || '').trim().toLowerCase();
+      var displayByKey = {};
+      this.state.organizations.forEach(function (o) {
+        var name = String(o && o.Name || '').trim();
+        var key = name.toLowerCase();
+        if (key && !displayByKey[key]) displayByKey[key] = name;
+      });
+
+      var groups = {};
+      this.state.tasks.forEach(function (t) {
+        if (purpose && String(t.Purpose || '').trim().toLowerCase() !== purpose) return;
+        var raw = String(t.Organization || '').trim();
+        var key = raw ? raw.toLowerCase() : 'unassigned';
+        var display = raw ? (displayByKey[key] || raw) : (displayByKey[key] || 'Unassigned');
+        if (!groups[key]) {
+          groups[key] = { key: key, name: display, count: 0, totalValue: 0, tasks: [] };
+        }
+        var g = groups[key];
+        var v = Number(t.Value);
+        var hasValue = !(t.Value === '' || t.Value === null || t.Value === undefined || isNaN(v));
+        g.count += 1;
+        if (hasValue) g.totalValue += v;
+        g.tasks.push({
+          id: String(t['Task-ID'] || '').trim(),
+          row: t.row,
+          name: String(t['Task name'] || '').trim(),
+          date: String(t.Date || '').trim(),
+          status: String(t.Status || '').trim(),
+          value: hasValue ? v : ''
+        });
+      });
+
+      var list = Object.keys(groups).map(function (k) { return groups[k]; });
+      list.forEach(function (g) {
+        g.tasks.sort(function (a, b) {
+          var at = a.date ? Date.parse(a.date) : NaN;
+          var bt = b.date ? Date.parse(b.date) : NaN;
+          var av = isNaN(at) ? Infinity : at;
+          var bv = isNaN(bt) ? Infinity : bt;
+          if (av !== bv) return av - bv;
+          return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+        });
+      });
+
+      var sort = this.state.orgSort;
+      list.sort(function (a, b) {
+        var byName = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+        if (sort === 'name') return byName;
+        if (sort === 'count') {
+          if (b.count !== a.count) return b.count - a.count;
+          if (b.totalValue !== a.totalValue) return b.totalValue - a.totalValue;
+          return byName;
+        }
+        if (b.totalValue !== a.totalValue) return b.totalValue - a.totalValue;
+        if (b.count !== a.count) return b.count - a.count;
+        return byName;
+      });
+      return list;
+    },
+
+    renderOrgBreakdown: function () {
+      var self = this;
+      if (!this.els.orgBreakdown) return;
+
+      var purposes = this.orgPurposeOptions();
+      if (this.state.orgPurposeFilter && purposes.indexOf(this.state.orgPurposeFilter) === -1) {
+        this.state.orgPurposeFilter = '';
+      }
+      this.els.orgPurposeFilter.innerHTML = '<option value="">All Purposes</option>' +
+        purposes.map(function (p) {
+          return '<option value="' + escapeHtml(p) + '">' + escapeHtml(p) + '</option>';
+        }).join('');
+      this.els.orgPurposeFilter.value = this.state.orgPurposeFilter;
+      this.els.orgSort.value = this.state.orgSort;
+
+      var groups = this.organizationBreakdown();
+      if (!groups.length) {
+        var filtered = !!this.state.orgPurposeFilter;
+        this.els.orgBreakdown.innerHTML =
+          '<div class="ob-empty">' +
+            '<p>' + (filtered ? 'No tasks match the selected purpose.' : 'No tasks to show yet.') + '</p>' +
+            '<p class="ob-empty-sub">' + (filtered
+              ? 'Try a different purpose filter.'
+              : 'Tasks will appear here once the sheet has data.') + '</p>' +
+          '</div>';
+        return;
+      }
+
+      this.els.orgBreakdown.innerHTML = groups.map(function (g) {
+        var totalPill = g.totalValue
+          ? '<span class="ob-org-total"><span class="ob-unit">IDR</span>' + self.formatValue(g.totalValue) + '</span>'
+          : '';
+        var rows = g.tasks.map(function (t) {
+          var name = escapeHtml(t.name || 'Untitled task');
+          var status = t.status || 'Unassigned';
+          var statusKey = status.toLowerCase();
+          var done = statusKey === 'done' || statusKey === 'completed';
+          var remark = '';
+          if (!done) {
+            var c = self.statusColor(status);
+            remark = '<span class="ob-task-remark" style="background:' + c.fg + '">' + escapeHtml(status) + '</span>';
+          }
+          var value = t.value === ''
+            ? '<span class="ob-task-value ob-task-value-empty">&mdash;</span>'
+            : '<span class="ob-task-value">' + self.formatValue(t.value) + '</span>';
+          var inner = '<span class="ob-task-main"><span class="ob-task-name">' + name + '</span>' + remark + '</span>' + value;
+          if (t.id) {
+            var label = 'Open task ' + t.id + (t.name ? ' - ' + t.name : '') + (done ? '' : ', status ' + status);
+            return '<button type="button" class="ob-task" data-task-id="' + escapeHtml(t.id) +
+              '" data-row="' + escapeHtml(t.row) + '" aria-label="' + escapeHtml(label) + '">' +
+              inner + '</button>';
+          }
+          return '<div class="ob-task ob-task-static">' + inner + '</div>';
+        }).join('');
+        return '<div class="ob-org">' +
+          '<div class="ob-org-head">' +
+            '<span class="ob-org-name">' + escapeHtml(g.name) + '</span>' +
+            '<span class="ob-org-figures">' +
+              '<span class="ob-count">' + g.count.toLocaleString() + ' task' + (g.count === 1 ? '' : 's') + '</span>' +
+              totalPill +
+            '</span>' +
+          '</div>' +
+          '<div class="ob-tasks">' + rows + '</div>' +
+        '</div>';
+      }).join('');
     },
 
     renderRelated: function () {

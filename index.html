@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://docs.google.com" crossorigin>
   <link rel="dns-prefetch" href="https://docs.google.com">
   <link rel="dns-prefetch" href="https://script.google.com">
-  <link rel="stylesheet" href="css/styles.css?v=56">
+  <link rel="stylesheet" href="css/styles.css?v=59">
   <script>
     (function () {
       var saved;
@@ -147,6 +147,34 @@
         <div class="value-sum-row">
           <span class="value-sum-label">Total Value</span>
           <span class="value-sum"><span class="value-sum-unit">IDR</span><span id="valueSum">0</span></span>
+        </div>
+      </div>
+
+      <div class="card-block org-breakdown-block">
+        <div class="block-head">
+          <h3 class="block-title">Organization Breakdown</h3>
+          <button class="toggle" id="orgToggle" type="button" role="switch" aria-checked="true" aria-controls="orgBody" aria-label="Hide Organization Breakdown">
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          </button>
+        </div>
+        <div class="block-body" id="orgBody">
+          <div class="org-breakdown-controls">
+            <div class="ob-control">
+              <label class="ob-control-label" for="orgPurposeFilter">Purpose</label>
+              <select id="orgPurposeFilter" class="ob-select" aria-label="Filter organization breakdown by purpose">
+                <option value="">All Purposes</option>
+              </select>
+            </div>
+            <div class="ob-control">
+              <label class="ob-control-label" for="orgSort">Sort organizations</label>
+              <select id="orgSort" class="ob-select" aria-label="Sort organizations">
+                <option value="total">Total Value (High &rarr; Low)</option>
+                <option value="count">Task Count (High &rarr; Low)</option>
+                <option value="name">Organization Name (A &rarr; Z)</option>
+              </select>
+            </div>
+          </div>
+          <div id="orgBreakdown" class="org-breakdown" aria-live="polite"></div>
         </div>
       </div>
     </section>
@@ -509,7 +537,7 @@
 
   <script src="js/cache.js?v=2"></script>
   <script src="js/api.js?v=29"></script>
-  <script src="js/app.js?v=76"></script>
+  <script src="js/app.js?v=80"></script>
   <script>
     (function () {
       if (!('serviceWorker' in navigator)) return;

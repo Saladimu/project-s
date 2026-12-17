@@ -82,6 +82,14 @@ Clearing both URLs in Settings switches the app to **demo mode** (sample data).
   based on the selected filters. The chip values are **dynamic**, pulled from the Google Sheet
   (merged from the sheet's dropdown options and the unique values actually present in the task
   data), so nothing is hard-coded.
+- **Organization Breakdown** - a dashboard card groups tasks by **Organization** with a
+  **Purpose** filter (default **All Purposes**) and an organization sort selector
+  (**Total Value**, **Task Count**, **Name A-Z**). Each organization header shows its task
+  count and summed **Value** in **IDR**; its task rows show the **Task name** and formatted
+  **Value**. Tasks are ordered by task **Date** ascending (undated tasks last). Tasks that
+  are **not done** carry a status-colored remark (e.g. **In-Progress**, **Not Started**).
+  The card is collapsible, and its open/closed state is remembered. Tap a task row to open
+  and highlight it in the Tasks view.
 - **Header** - shows the scholarship mark (`icon.svg`) with the **Project S** wordmark and a
   **Scholarship Tasks** descriptor; the browser tab shows the same mark (`icon.svg`, with
   `favicon.png` as the PNG fallback). A **refresh button**
@@ -398,6 +406,36 @@ flowchart TD
 ```
 
 ## Changelog
+
+### 2026-12-17 - Organization Breakdown: collapsible + non-done remarks
+
+- The **Organization Breakdown** card is now collapsible from its header toggle. Its
+  open/closed state is remembered across visits (it starts open).
+- Task rows for tasks that are **not done** now show a small status-colored remark
+  (e.g. **In-Progress**, **Not Started**) using the same per-status colours as the
+  dashboard status list. Done/completed tasks show no remark.
+- Organization names are now extra bold and use the violet accent colour, making
+  each group easier to scan.
+- Tasks inside each organization are now ordered by task **Date** ascending; tasks
+  without a date are listed last.
+- Bumped `js/app.js` to `?v=80` and `CACHE_NAME` to `project-s-v41`
+  (`css/styles.css` remains `?v=59`).
+
+### 2026-12-17 - Organization Breakdown on Dashboard
+
+- **Organization Breakdown** card under the Value Filter: groups tasks by
+  **Organization** (trimmed, case-insensitive, blank values shown as **Unassigned**)
+  and shows each group's task count and summed **Value** in **IDR** (a zero total
+  hides the amount pill, matching the status list). Every task row shows the
+  **Task name** on the left and its formatted **Value** on the right, sorted by
+  task **Date** ascending; tapping a row opens and highlights that task in the Tasks view.
+- A **Purpose** dropdown (default **All Purposes**) filters the groups. Its options
+  are dynamic - merged from the sheet's dropdown validation values and the unique
+  purposes present in the task data - so nothing is hard-coded. An **Organization
+  sort** selector orders groups by **Total Value (High → Low)**, **Task Count
+  (High → Low)** or **Organization Name (A → Z)**.
+- Bumped `js/app.js` to `?v=77`, `css/styles.css` to `?v=57`, and `CACHE_NAME` to
+  `project-s-v37`.
 
 ### 2026-11-16 - UI/UX pass: totals clarity + merged status widget
 
