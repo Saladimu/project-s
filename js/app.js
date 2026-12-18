@@ -993,7 +993,9 @@
           var value = t.value === ''
             ? '<span class="ob-task-value ob-task-value-empty">&mdash;</span>'
             : '<span class="ob-task-value">' + self.formatValue(t.value) + '</span>';
-          var inner = '<span class="ob-task-main"><span class="ob-task-name">' + name + '</span>' + remark + '</span>' + value;
+          var date = self.fmtDayMonth(t.date);
+          var dateTag = date ? '<span class="ob-task-date">' + escapeHtml(date) + '</span>' : '';
+          var inner = '<span class="ob-task-main">' + dateTag + '<span class="ob-task-name">' + name + '</span>' + remark + '</span>' + value;
           if (t.id) {
             var label = 'Open task ' + t.id + (t.name ? ' - ' + t.name : '') + (done ? '' : ', status ' + status);
             return '<button type="button" class="ob-task" data-task-id="' + escapeHtml(t.id) +
@@ -1479,6 +1481,14 @@
       if (!key) return iso ? String(iso) : '';
       var parts = key.split('-');
       return parts[2] + '-' + this.MONTHS[Number(parts[1]) - 1] + '-' + String(Number(parts[0]) % 100);
+    },
+
+    /* Compact day/month tag, e.g. "(18/12)". */
+    fmtDayMonth: function (iso) {
+      var key = this.isoDate(iso);
+      if (!key) return '';
+      var parts = key.split('-');
+      return '(' + parts[2] + '/' + parts[1] + ')';
     },
 
     /* Current calendar date in GMT+7, independent of the device timezone. */

@@ -85,8 +85,9 @@ Clearing both URLs in Settings switches the app to **demo mode** (sample data).
 - **Organization Breakdown** - a dashboard card groups tasks by **Organization** with a
   **Purpose** filter (default **All Purposes**) and an organization sort selector
   (**Total Value**, **Task Count**, **Name A-Z**). Each organization header shows its task
-  count and summed **Value** in **IDR**; its task rows show the **Task name** and formatted
-  **Value**. Tasks are ordered by task **Date** ascending (undated tasks last). Tasks that
+  count and summed **Value** in **IDR**; its task rows show a compact **Date** tag
+  (`dd/mm` in parentheses) before the **Task name**, plus the formatted **Value**. Tasks
+  are ordered by task **Date** ascending (undated tasks last). Tasks that
   are **not done** carry a status-colored remark (e.g. **In-Progress**, **Not Started**).
   The card is collapsible, and its open/closed state is remembered. Tap a task row to open
   and highlight it in the Tasks view.
@@ -406,6 +407,14 @@ flowchart TD
 ```
 
 ## Changelog
+
+### 2026-12-18 - Organization Breakdown: date tag on task rows
+
+- Each task row in the **Organization Breakdown** now shows a compact date tag in
+  `(dd/mm)` format before the **Task name** (e.g. `(18/12)`). The tag uses the task
+  **Date** field and is omitted when the task has no date.
+- Bumped `js/app.js` to `?v=81`, `css/styles.css` to `?v=60`, and `CACHE_NAME` to
+  `project-s-v42`.
 
 ### 2026-12-17 - Organization Breakdown: collapsible + non-done remarks
 
